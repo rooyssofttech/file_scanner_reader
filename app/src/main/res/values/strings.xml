@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart File Scanner</string>
+    <string name="scan_document">Scan Document</string>
+    <string name="scan_id_card">ID Card Scan</string>
+    <string name="import_gallery">Import Image</string>
+    <string name="compress_file">Compress File</string>
+    <string name="saved_documents">Saved Documents</string>
+    <string name="no_documents">No scanned documents yet.\nTap "Scan Document" to capture with your camera.</string>
+    <string name="camera_permission_needed">Camera permission is required to scan documents.</string>
+    <string name="ocr_title">Extracted Text (Copy &amp; Paste)</string>
+    <string name="copy_selected">Copy Selected</string>
+    <string name="copy_all">Copy All</string>
+    <string name="select_all">Select All</string>
+    <string name="export_word">Save as Word</string>
+    <string name="share_text">Share Text</string>
+    <string name="compress_title">Compress PDF / Image / Word</string>
+</resources>
