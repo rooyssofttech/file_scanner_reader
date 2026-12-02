@@ -16,6 +16,7 @@ import com.cg.filescanner.R;
 import com.cg.filescanner.databinding.ActivityDocumentReviewBinding;
 import com.cg.filescanner.engine.DocumentExporter;
 import com.cg.filescanner.model.ExportFormat;
+import com.cg.filescanner.model.ImageOutputFormat;
 import com.cg.filescanner.model.ScannedDocument;
 import com.cg.filescanner.ui.adapter.PageThumbnailAdapter;
 import com.cg.filescanner.util.ScanStorageRepository;
@@ -241,6 +242,23 @@ public class DocumentReviewActivity extends AppCompatActivity {
 
     private void runExport(boolean shareAfterExport) {
         if (document == null) return;
+        if (exportFormat == ExportFormat.IMAGE) {
+            ImageOutputFormat[] formats = ImageOutputFormat.values();
+            String[] labels = new String[formats.length];
+            for (int i = 0; i < formats.length; i++) {
+                labels[i] = formats[i].getDisplayLabel();
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Choose Image Format")
+                    .setItems(labels, (dialog, which) -> executeExport(shareAfterExport, formats[which]))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
+        }
+        executeExport(shareAfterExport, ImageOutputFormat.JPEG);
+    }
+
+    private void executeExport(boolean shareAfterExport, ImageOutputFormat imageFormat) {
         binding.btnExportSave.setEnabled(false);
         binding.btnExportShare.setEnabled(false);
         binding.progressExport.setVisibility(View.VISIBLE);
@@ -261,37 +279,44 @@ public class DocumentReviewActivity extends AppCompatActivity {
             try {
                 File exportsDir = repository.getExportsDir();
                 DocumentExporter.ExportResult result;
+                String outMime;
                 if (fmt == ExportFormat.PDF) {
                     File outPdf = new File(exportsDir, safeName + "_" + System.currentTimeMillis() + ".pdf");
                     result = DocumentExporter.exportPdf(pageFiles, outPdf, quality, scale, includePageNums);
+                    outMime = fmt.getMimeType();
                 } else if (fmt == ExportFormat.WORD) {
                     File outDocx = new File(exportsDir, safeName + "_" + System.currentTimeMillis() + ".docx");
                     result = DocumentExporter.exportWord(
                             pageFiles, outDocx, document.getTitle(), quality, scale, includeOcr);
+                    outMime = fmt.getMimeType();
                 } else {
                     result = DocumentExporter.exportImages(
-                            pageFiles, exportsDir, safeName + "_" + System.currentTimeMillis(), quality, scale);
+                            pageFiles, exportsDir, safeName + "_" + System.currentTimeMillis(),
+                            quality, scale, imageFormat);
+                    outMime = imageFormat.getMimeType();
                 }
 
                 if (!shareAfterExport) {
                     for (File f : result.files) {
-                        repository.saveFileToDownloads(f, fmt.getMimeType());
+                        repository.saveFileToDownloads(f, outMime);
                     }
                 }
 
                 long savedPct = result.sourceBytes > 0
                         ? Math.max(0, Math.round((1.0 - ((double) result.exportedBytes / result.sourceBytes)) * 100.0))
                         : 0;
+                String formatLabel = fmt == ExportFormat.IMAGE ? imageFormat.name() : fmt.name();
                 String summary = String.format(
                         Locale.US,
                         "Exported %s (%d file%s) • Source: %s -> Output: %s (%d%% smaller)",
-                        fmt.name(),
+                        formatLabel,
                         result.files.size(),
                         result.files.size() == 1 ? "" : "s",
                         ScanStorageRepository.formatBytes(result.sourceBytes),
                         ScanStorageRepository.formatBytes(result.exportedBytes),
                         savedPct);
 
+                final String finalMime = outMime;
                 runOnUiThread(() -> {
                     binding.btnExportSave.setEnabled(true);
                     binding.btnExportShare.setEnabled(true);
@@ -300,9 +325,9 @@ public class DocumentReviewActivity extends AppCompatActivity {
                     binding.tvExportResult.setText(summary);
 
                     if (shareAfterExport) {
-                        startActivity(repository.buildShareIntent(result.files, fmt.getMimeType()));
+                        startActivity(repository.buildShareIntent(result.files, finalMime));
                     } else {
-                        Toast.makeText(this, "Saved to Downloads/FileScanner", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Saved to Downloads/FileScannerReader", Toast.LENGTH_LONG).show();
                     }
                 });
             } catch (Exception e) {

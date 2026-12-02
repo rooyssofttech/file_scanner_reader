@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.pdf.PdfDocument;
 
+import com.cg.filescanner.model.ImageOutputFormat;
 import com.cg.filescanner.util.ScanStorageRepository;
 
 import java.io.ByteArrayOutputStream;
@@ -106,7 +107,18 @@ public final class DocumentExporter {
             String baseName,
             int jpegQuality,
             float scaleFactor) throws IOException {
+        return exportImages(pageFiles, outputDir, baseName, jpegQuality, scaleFactor, ImageOutputFormat.JPEG);
+    }
 
+    public static ExportResult exportImages(
+            List<File> pageFiles,
+            File outputDir,
+            String baseName,
+            int quality,
+            float scaleFactor,
+            ImageOutputFormat format) throws IOException {
+
+        ImageOutputFormat outFmt = format != null ? format : ImageOutputFormat.JPEG;
         long srcBytes = sumFileSizes(pageFiles);
         List<File> exported = new ArrayList<>();
         long exportedBytes = 0;
@@ -123,9 +135,9 @@ public final class DocumentExporter {
             }
 
             String suffix = pageFiles.size() == 1 ? "" : "_page_" + (i + 1);
-            File out = new File(outputDir, baseName + suffix + ".jpg");
+            File out = new File(outputDir, baseName + suffix + "." + outFmt.getExtension());
             try (FileOutputStream fos = new FileOutputStream(out)) {
-                scaled.compress(Bitmap.CompressFormat.JPEG, clampQuality(jpegQuality), fos);
+                scaled.compress(outFmt.getCompressFormat(), clampQuality(quality), fos);
             } finally {
                 scaled.recycle();
             }

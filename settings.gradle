@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FileScanner"
+rootProject.name = "FileScannerReader"
 include(":app")

@@ -1,0 +1,34 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded Indigo/Blue App Badge -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M20,0h68a20,20 0 0,1 20,20v68a20,20 0 0,1 -20,20h-68a20,20 0 0,1 -20,-20v-68a20,20 0 0,1 20,-20z" />
+    <!-- Open Book Left Page (Reading) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22,28c9,-3 18,-3 29,2v48c-10,-4 -19,-4 -29,-1z" />
+    <!-- Open Book Right Page (Reading + Scanning) -->
+    <path
+        android:fillColor="#E3F2FD"
+        android:pathData="M57,30c11,-5 20,-5 29,-2v49c-10,-3 -19,-3 -29,1z" />
+    <!-- Text lines on left page -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M28,40h17v3.5H28zM28,49h15v3.5H28zM28,58h17v3.5H28zM28,67h12v3.5H28z" />
+    <!-- Text lines on right page -->
+    <path
+        android:fillColor="#1976D2"
+        android:pathData="M62,40h17v3.5H62zM62,67h14v3.5H62z" />
+    <!-- Teal Scanner Laser Beam across both pages -->
+    <path
+        android:fillColor="#00BFA5"
+        android:pathData="M18,53h72v4.5H18z" />
+    <!-- Scanner Corner Brackets -->
+    <path
+        android:fillColor="#80CBC4"
+        android:pathData="M16,22h11v3H19v8h-3zM81,22h11v11h-3v-8h-8zM16,75h3v8h8v3H16zM89,75h3v11H81v-3h8z" />
+</vector>

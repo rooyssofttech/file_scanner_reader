@@ -270,7 +270,7 @@ public final class ScanStorageRepository {
             ContentValues values = new ContentValues();
             values.put(MediaStore.Downloads.DISPLAY_NAME, name);
             values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
-            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/FileScanner");
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/FileScannerReader");
 
             Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
             Uri destUri = appContext.getContentResolver().insert(collection, values);
@@ -288,7 +288,7 @@ public final class ScanStorageRepository {
         } else {
             File downloads = new File(
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    "FileScanner");
+                    "FileScannerReader");
             if (!downloads.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 downloads.mkdirs();
