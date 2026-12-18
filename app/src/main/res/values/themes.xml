@@ -1,19 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.FileScanner" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!-- Unified with Gallery Material 3 Indigo Theme -->
+    <style name="Theme.FileScanner" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/primary_light</item>
+        <item name="colorOnPrimaryContainer">#000B5C</item>
         <item name="colorSecondary">@color/accent</item>
         <item name="colorOnSecondary">@android:color/white</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
+        <item name="colorSecondaryContainer">@color/accent_light</item>
+        <item name="colorOnSecondaryContainer">#191A2C</item>
+        <item name="android:colorBackground">@color/bg_surface</item>
+        <item name="colorOnBackground">@color/text_primary</item>
+        <item name="colorSurface">@color/bg_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">#E8E7F0</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">#777680</item>
+        <item name="colorOutlineVariant">@color/divider</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowBackground">@color/bg_surface</item>
     </style>
 
-    <style name="Theme.FileScanner.DarkCamera" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorSecondary">@color/accent</item>
+    <style name="Theme.FileScanner.DarkCamera" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#8C9EFF</item>
+        <item name="colorOnPrimary">#00189B</item>
+        <item name="colorPrimaryContainer">#253A99</item>
+        <item name="colorOnPrimaryContainer">#DFE0FF</item>
+        <item name="colorSecondary">#C5C4DD</item>
         <item name="android:statusBarColor">@color/camera_bg</item>
+        <item name="android:navigationBarColor">@color/camera_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowBackground">@color/camera_bg</item>
     </style>
 </resources>
