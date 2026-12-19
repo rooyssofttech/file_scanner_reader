@@ -1,9 +1,17 @@
 package com.cg.filescanner.engine;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -58,6 +66,82 @@ public final class LocalDocumentAiEngine {
     }
 
     private LocalDocumentAiEngine() {
+    }
+
+    private static final String PREFS_NAME = "file_scanner_local_ai";
+    private static final String KEY_TOKEN_WEIGHTS = "token_weights";
+    private static final String KEY_ACTION_COUNTS = "action_counts";
+
+    /**
+     * Trains the on-device document classifier incrementally from user-processed documents.
+     */
+    public static void trainFromDocument(Context context, String text, String category) {
+        if (context == null || text == null || category == null) return;
+        final String[] tokens = text.toLowerCase(Locale.ROOT).split("[^a-z0-9]+");
+        final Context appCtx = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                JSONObject root = new JSONObject(prefs.getString(KEY_TOKEN_WEIGHTS, "{}"));
+                JSONObject catObj = root.optJSONObject(category);
+                if (catObj == null) catObj = new JSONObject();
+                int updated = 0;
+                for (String tok : tokens) {
+                    if (tok.length() < 4 || updated > 40) continue;
+                    catObj.put(tok, Math.min(50, catObj.optInt(tok, 0) + 1));
+                    updated++;
+                }
+                root.put(category, catObj);
+                prefs.edit().putString(KEY_TOKEN_WEIGHTS, root.toString()).apply();
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    public static void recordActionUsage(Context context, String action) {
+        if (context == null || action == null || action.trim().isEmpty()) return;
+        final Context appCtx = context.getApplicationContext();
+        final String key = action.trim().toLowerCase(Locale.ROOT);
+        new Thread(() -> {
+            try {
+                SharedPreferences prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                JSONObject obj = new JSONObject(prefs.getString(KEY_ACTION_COUNTS, "{}"));
+                obj.put(key, obj.optInt(key, 0) + 1);
+                prefs.edit().putString(KEY_ACTION_COUNTS, obj.toString()).apply();
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    public static String predictCategoryWithLocalModel(Context context, String text) {
+        DocumentAnalysis base = analyze(text);
+        if (context == null || text == null || !"General Document".equals(base.category)) {
+            return base.category;
+        }
+        try {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            JSONObject root = new JSONObject(prefs.getString(KEY_TOKEN_WEIGHTS, "{}"));
+            String[] tokens = text.toLowerCase(Locale.ROOT).split("[^a-z0-9]+");
+            String bestCat = base.category;
+            int bestScore = 2; // minimum threshold
+            Iterator<String> cats = root.keys();
+            while (cats.hasNext()) {
+                String cat = cats.next();
+                JSONObject catObj = root.optJSONObject(cat);
+                if (catObj == null) continue;
+                int score = 0;
+                for (String tok : tokens) {
+                    if (tok.length() >= 4) score += catObj.optInt(tok, 0);
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestCat = cat;
+                }
+            }
+            return bestCat;
+        } catch (Exception ignored) {
+            return base.category;
+        }
     }
 
     public static DocumentAnalysis analyze(String text) {
