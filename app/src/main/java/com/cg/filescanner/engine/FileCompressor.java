@@ -51,6 +51,17 @@ public final class FileCompressor {
             File outputDir,
             int jpegQuality,
             float scaleFactor) throws IOException {
+        return compressUri(context, inputUri, displayName, outputDir, jpegQuality, scaleFactor, 150);
+    }
+
+    public static CompressResult compressUri(
+            Context context,
+            Uri inputUri,
+            String displayName,
+            File outputDir,
+            int jpegQuality,
+            float scaleFactor,
+            int targetDpi) throws IOException {
 
         File tempInput = copyUriToTempFile(context, inputUri, displayName);
         long originalBytes = tempInput.length();
@@ -69,7 +80,7 @@ public final class FileCompressor {
                 return new CompressResult(outDocx, originalBytes, outDocx.length());
             } else {
                 File outImg = new File(outputDir, baseName + ".jpg");
-                compressImage(tempInput, outImg, jpegQuality, scaleFactor);
+                compressImage(tempInput, outImg, jpegQuality, scaleFactor, targetDpi);
                 return new CompressResult(outImg, originalBytes, outImg.length());
             }
         } finally {
@@ -79,6 +90,11 @@ public final class FileCompressor {
     }
 
     public static void compressImage(File inputFile, File outputFile, int jpegQuality, float scaleFactor)
+            throws IOException {
+        compressImage(inputFile, outputFile, jpegQuality, scaleFactor, 150);
+    }
+
+    public static void compressImage(File inputFile, File outputFile, int jpegQuality, float scaleFactor, int targetDpi)
             throws IOException {
         int maxDim = Math.max(480, Math.round(2400f * Math.max(0.30f, Math.min(1.0f, scaleFactor))));
         Bitmap bmp = com.cg.filescanner.util.ScanStorageRepository.decodeSampledBitmap(
@@ -96,8 +112,42 @@ public final class FileCompressor {
             } finally {
                 scaled.recycle();
             }
+            applyJpegDpi(outputFile, targetDpi);
         } catch (Exception e) {
             throw new IOException("Image compression failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Patches the JFIF APP0 density fields in a JPEG file so viewers and portals
+     * read the exact requested DPI (e.g., 72, 150, 300 DPI).
+     */
+    public static void applyJpegDpi(File jpegFile, int targetDpi) throws IOException {
+        if (jpegFile == null || !jpegFile.exists() || targetDpi <= 0) return;
+        byte[] data;
+        try (FileInputStream fis = new FileInputStream(jpegFile)) {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream((int) jpegFile.length());
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fis.read(buf)) != -1) {
+                baos.write(buf, 0, n);
+            }
+            data = baos.toByteArray();
+        }
+        if (data.length < 20 || data[0] != (byte) 0xFF || data[1] != (byte) 0xD8) {
+            return;
+        }
+        // Standard JFIF APP0 header starts at byte 2: FF E0 lenH lenL 'J' 'F' 'I' 'F' 00
+        if (data[2] == (byte) 0xFF && data[3] == (byte) 0xE0
+                && data[6] == 'J' && data[7] == 'F' && data[8] == 'I' && data[9] == 'F') {
+            data[13] = 1; // units = dots per inch
+            data[14] = (byte) ((targetDpi >> 8) & 0xFF);
+            data[15] = (byte) (targetDpi & 0xFF);
+            data[16] = (byte) ((targetDpi >> 8) & 0xFF);
+            data[17] = (byte) (targetDpi & 0xFF);
+            try (FileOutputStream fos = new FileOutputStream(jpegFile)) {
+                fos.write(data);
+            }
         }
     }
 

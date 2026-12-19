@@ -34,6 +34,7 @@ public class CompressFileActivity extends AppCompatActivity {
 
     private int jpegQuality = 65;
     private float scaleFactor = 0.70f;
+    private int targetDpi = 150;
 
     private final ActivityResultLauncher<String[]> openFileLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -76,6 +77,19 @@ public class CompressFileActivity extends AppCompatActivity {
                 scaleFactor = 0.70f;
             }
             binding.seekCompressQuality.setProgress(jpegQuality - 15);
+            updateQualityLabel();
+        });
+
+        binding.chipGroupDpi.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            int id = checkedIds.get(0);
+            if (id == R.id.chipDpi72) {
+                targetDpi = 72;
+            } else if (id == R.id.chipDpi300) {
+                targetDpi = 300;
+            } else {
+                targetDpi = 150;
+            }
             updateQualityLabel();
         });
 
@@ -144,8 +158,8 @@ public class CompressFileActivity extends AppCompatActivity {
 
     private void updateQualityLabel() {
         binding.tvCompressQualityLabel.setText(String.format(
-                Locale.US, "Quality: %d%% | Image Scale: %d%%",
-                jpegQuality, Math.round(scaleFactor * 100f)));
+                Locale.US, "Quality: %d%% | Image Scale: %d%% | Output: %d DPI",
+                jpegQuality, Math.round(scaleFactor * 100f), targetDpi));
     }
 
     private void runCompression() {
@@ -156,11 +170,12 @@ public class CompressFileActivity extends AppCompatActivity {
 
         final int quality = jpegQuality;
         final float scale = scaleFactor;
+        final int dpi = targetDpi;
 
         worker.execute(() -> {
             try {
                 FileCompressor.CompressResult result = FileCompressor.compressUri(
-                        this, selectedUri, selectedName, repository.getExportsDir(), quality, scale);
+                        this, selectedUri, selectedName, repository.getExportsDir(), quality, scale, dpi);
                 compressedOutputFile = result.outputFile;
 
                 long savedPct = result.originalBytes > 0
