@@ -8,10 +8,12 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.cg.filescanner.databinding.ActivityOcrTextBinding;
 import com.cg.filescanner.engine.DocxWriter;
+import com.cg.filescanner.engine.LocalDocumentAiEngine;
 import com.cg.filescanner.engine.OcrEngine;
 import com.cg.filescanner.model.ExportFormat;
 import com.cg.filescanner.model.ScannedDocument;
@@ -32,6 +34,7 @@ public class OcrTextActivity extends AppCompatActivity {
     private ScanStorageRepository repository;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ScannedDocument document;
+    private LocalDocumentAiEngine.DocumentAnalysis lastAiAnalysis;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,13 +70,20 @@ public class OcrTextActivity extends AppCompatActivity {
                     pageFiles.add(new File(path));
                 }
                 String text = OcrEngine.extractTextFromPagesBlocking(pageFiles, 2000);
+                LocalDocumentAiEngine.DocumentAnalysis analysis = text.isEmpty()
+                        ? null
+                        : LocalDocumentAiEngine.analyze(text);
                 runOnUiThread(() -> {
                     binding.progressOcr.setVisibility(View.GONE);
+                    lastAiAnalysis = analysis;
                     if (text.isEmpty()) {
                         binding.tvOcrStatus.setText("No readable text detected. Try improving contrast/sharpness first.");
                     } else {
-                        binding.tvOcrStatus.setText(
-                                "Text ready! Long-press to select part of text, then Copy Selected or Copy All.");
+                        String aiTag = analysis != null
+                                ? "AI Detected: " + analysis.category + " (" + analysis.wordCount + " words) — Tap here for AI Summary & Entities"
+                                : "Text ready! Long-press to select part of text, then Copy Selected or Copy All.";
+                        binding.tvOcrStatus.setText(aiTag);
+                        binding.tvOcrStatus.setOnClickListener(v -> showAiInsightsDialog());
                         binding.etExtractedText.setText(text);
                     }
                 });
@@ -187,6 +197,23 @@ public class OcrTextActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private void showAiInsightsDialog() {
+        String currentText = binding.etExtractedText.getText() != null
+                ? binding.etExtractedText.getText().toString()
+                : "";
+        LocalDocumentAiEngine.DocumentAnalysis analysis = currentText.trim().isEmpty()
+                ? lastAiAnalysis
+                : LocalDocumentAiEngine.analyze(currentText);
+        if (analysis == null) return;
+        String report = analysis.formatReport();
+        new AlertDialog.Builder(this)
+                .setTitle("On-Device AI Document Insights")
+                .setMessage(report)
+                .setPositiveButton("Copy Report", (d, w) -> copyToClipboard(report))
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     @Override
